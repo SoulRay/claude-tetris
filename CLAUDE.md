@@ -23,6 +23,8 @@ Three files, all logic in `game.js` (a single script with global state, loaded b
   - Rotation is clockwise only (`rotateCW`) with horizontal wall kicks `[0,-1,1,-2,2]` in `tryRotate()`; there is no SRS table.
   - Scoring: `LINE_SCORES[cleared] * level`, plus 1 point per soft-drop cell and 2 per hard-drop cell. Level = `lines/10 + 1`; `dropInterval = max(100, 1000 - (level-1)*90)`.
   - Rendering uses a shared `drawBlock(context, x, y, colorIndex, size, alpha)` for the board, ghost piece (alpha 0.2), current piece and, through `drawPreview()`, the next-piece and hold canvases.
+- Records: `localStorage['tetrisRecords']` = `{ top: [{name, score, lines, level, date}], bestCombo, maxLines }`, always read through `loadRecords()` (sanitizes corrupt data). Names are inserted with `textContent` only. `endGame()` → `showGameOverRecords()` updates the stats and shows `#gameover-records` inside `#overlay` (shared with pause; `init()` hides the panel). `combo`/`maxCombo` are tracked in `lockPiece()` via `trackCombo()`.
+- Startup shows `#start-screen`; `init()` first runs when "Jugar" is clicked, so `board`/`current`/`next` are undefined until then. The `keydown` handler returns early in that state and for events targeting an `<input>`.
 - `style.css` handles layout and the `.hidden` class toggled on the overlay.
 
 Note: the `keydown` handler calls `updateHUD()` after every key; `KeyX` is an extra rotate binding not shown in the on-screen controls.
