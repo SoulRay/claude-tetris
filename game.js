@@ -71,6 +71,87 @@ function toggleTheme() {
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let hold, canHold; // hold: tipo de pieza reservada o null
 
+// ---- Menú de pausa ----
+const MAX_START_LEVEL = 10;
+const RESUME_GRACE_MS = 150;
+
+const pauseMenu = document.getElementById('pause-menu');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const pauseControls = document.getElementById('pause-controls');
+const startLevelSelect = document.getElementById('start-level');
+
+let startLevel = loadStartLevel(); // se aplica en la próxima partida
+let gameStartLevel;                // nivel con el que empezó la partida actual
+let inputBlockedUntil = 0;
+let ignoreRepeat = false;
+
+function loadStartLevel() {
+  let value;
+  try { value = Number(localStorage.getItem('startLevel')); } catch (e) {}
+  return Number.isInteger(value) && value >= 1 && value <= MAX_START_LEVEL ? value : 1;
+}
+
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
+function showPauseMenu() {
+  setControlsVisible(false);
+  pauseMenu.classList.remove('hidden');
+}
+
+function hidePauseMenu() {
+  // que ningún control oculto se quede con el foco
+  if (pauseMenu.contains(document.activeElement)) document.activeElement.blur();
+  pauseMenu.classList.add('hidden');
+}
+
+function setControlsVisible(visible) {
+  pauseControls.classList.toggle('hidden', !visible);
+  controlsBtn.textContent = visible ? 'Ocultar controles' : 'Ver controles';
+  controlsBtn.setAttribute('aria-expanded', String(visible));
+}
+
+// Evita que teclas pulsadas o mantenidas al cerrar el menú muevan la pieza
+function startInputGrace() {
+  inputBlockedUntil = performance.now() + RESUME_GRACE_MS;
+  ignoreRepeat = true;
+}
+
+function isInputBlocked(e) {
+  if (!e.repeat) ignoreRepeat = false; // una pulsación nueva termina cualquier repetición anterior
+  if (performance.now() < inputBlockedUntil || (e.repeat && ignoreRepeat)) {
+    e.preventDefault();
+    return true;
+  }
+  return false;
+}
+
+function initPauseMenu() {
+  for (let i = 1; i <= MAX_START_LEVEL; i++) startLevelSelect.add(new Option(i, i));
+  startLevelSelect.value = startLevel;
+
+  resumeBtn.addEventListener('click', () => {
+    resumeBtn.blur();
+    if (paused) togglePause();
+  });
+  pauseRestartBtn.addEventListener('click', () => {
+    pauseRestartBtn.blur();
+    init();
+    startInputGrace();
+  });
+  controlsBtn.addEventListener('click', () => {
+    controlsBtn.blur();
+    setControlsVisible(pauseControls.classList.contains('hidden'));
+  });
+  startLevelSelect.addEventListener('change', () => {
+    startLevel = Number(startLevelSelect.value);
+    try { localStorage.setItem('startLevel', startLevel); } catch (e) {}
+  });
+}
+
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
@@ -138,8 +219,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = gameStartLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
     updateHUD();
   }
 }
@@ -288,13 +369,13 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    hidePauseMenu();
+    startInputGrace();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showPauseMenu();
   }
 }
 
@@ -320,10 +401,11 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  gameStartLevel = startLevel;
+  level = gameStartLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
@@ -331,13 +413,17 @@ function init() {
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  hidePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (paused || gameOver || isInputBlocked(e)) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -371,5 +457,6 @@ themeBtn.addEventListener('click', () => {
   themeBtn.blur(); // devolver el foco al juego (Space no debe reactivar el botón)
 });
 
+initPauseMenu();
 applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
 init();
