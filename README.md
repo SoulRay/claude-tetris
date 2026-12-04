@@ -43,6 +43,8 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Pantalla de inicio**: la partida empieza al pulsar **Jugar**.
+- **Records locales**: top 5 (nombre, puntos, líneas, nivel) guardado en `localStorage` (`tetrisRecords`), visible en la pantalla de inicio y en el Game Over. Si la puntuación entra en el top se pide un nombre (máx. 12 caracteres) y se resalta la fila (si se reinicia sin pulsar **Guardar**, se guarda con el nombre escrito). También se guardan el mejor combo (piezas consecutivas que limpian líneas) y las líneas máximas de una partida; ambos se registran al llegar al Game Over. El botón **Borrar records** vacía todo, previa confirmación.
 - **Tema claro/oscuro**: botón en el panel lateral; oscuro por defecto y la preferencia se guarda en `localStorage`.
 
 ---
@@ -88,6 +90,9 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `C` o `Shift` | Reservar pieza (hold)         |
 | `P`       | Pausar / reanudar                 |
+| `Enter`   | Guardar el nombre del record      |
+
+La partida se inicia con el botón **Jugar**. Mientras se escribe el nombre, las teclas del juego se ignoran.
 
 ---
 
@@ -124,6 +129,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+Pantalla de inicio → botón Jugar → init()
+
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
