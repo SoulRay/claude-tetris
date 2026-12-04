@@ -44,6 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Tema claro/oscuro**: botón en el panel lateral; oscuro por defecto y la preferencia se guarda en `localStorage`.
+- **Skins**: selector en el panel lateral que cambia la apariencia al instante, sin recargar: **Retro** (bloques cuadrados y colores planos, por defecto), **Neón** (tablero negro y brillo), **Pastel** (colores suaves y bordes redondeados) y **Pixel art** (textura sobre cada bloque). La preferencia se guarda en `localStorage` y se combina con el tema claro/oscuro.
 
 ---
 
@@ -88,6 +89,8 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `C` o `Shift` | Reservar pieza (hold)         |
 | `P`       | Pausar / reanudar                 |
+
+La apariencia se elige con el selector **SKIN** del panel lateral (ratón o táctil; con teclado, solo en pausa o game over).
 
 ---
 
@@ -176,7 +179,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `COLORS`       | Paleta de la skin Retro                  | 8 colores             |
+| `SKINS`        | Colores y dibujo de bloque de cada skin  | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
